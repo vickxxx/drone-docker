@@ -323,6 +323,52 @@ func main() {
 			Usage:  "access token",
 			EnvVar: "ACCESS_TOKEN",
 		},
+		// Cosign signing configuration
+		cli.StringFlag{
+			Name:   "cosign.private-key",
+			Usage:  "cosign private key content or file path for signing",
+			EnvVar: "PLUGIN_COSIGN_PRIVATE_KEY",
+		},
+		cli.StringFlag{
+			Name:   "cosign.password",
+			Usage:  "password for encrypted cosign private key",
+			EnvVar: "PLUGIN_COSIGN_PASSWORD",
+		},
+		cli.StringFlag{
+			Name:   "cosign.params",
+			Usage:  "additional cosign parameters (e.g., annotations, flags)",
+			EnvVar: "PLUGIN_COSIGN_PARAMS",
+		},
+		cli.BoolFlag{
+			Name:   "push-only",
+			Usage:  "skip build and only push images",
+			EnvVar: "PLUGIN_PUSH_ONLY",
+		},
+		cli.StringFlag{
+			Name:   "source-image",
+			Usage:  "source image to tag and push (format: repo:tag)",
+			EnvVar: "PLUGIN_SOURCE_IMAGE",
+		},
+		cli.StringSliceFlag{
+			Name:   "registrys",
+			Usage:  "registrys for login",
+			EnvVar: "REGISTRYS",
+		},
+		cli.StringSliceFlag{
+			Name:   "usernames",
+			Usage:  "usernames for login",
+			EnvVar: "USERNAMES",
+		},
+		cli.StringSliceFlag{
+			Name:   "passwords",
+			Usage:  "passwords for login",
+			EnvVar: "PASSWORDS",
+		},
+		cli.StringSliceFlag{
+			Name:   "repos",
+			Usage:  "docker repositorys",
+			EnvVar: "REPOS",
+		},
 	}
 
 	if err := app.Run(os.Args); err != nil {
@@ -419,6 +465,9 @@ func run(c *cli.Context) error {
 			return nil
 		}
 	}
+
+	// 添加多推送地址
+	plugin.Build.Repos = c.StringSlice("repos")
 
 	return plugin.Exec()
 }
