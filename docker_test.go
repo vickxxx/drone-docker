@@ -219,7 +219,7 @@ func TestGetProxyValue(t *testing.T) {
 			name: "lowercase takes precedence over uppercase",
 			key:  "no_proxy",
 			envVars: map[string]string{
-				"no_proxy":        "localhost,127.0.0.1",
+				"no_proxy":         "localhost,127.0.0.1",
 				"NO_PROXY":         "*.example.com",
 				"HARNESS_NO_PROXY": "*.local",
 			},
@@ -229,7 +229,7 @@ func TestGetProxyValue(t *testing.T) {
 			name: "lowercase takes precedence over HARNESS",
 			key:  "https_proxy",
 			envVars: map[string]string{
-				"https_proxy":        "https://standard:8080",
+				"https_proxy":         "https://standard:8080",
 				"HARNESS_HTTPS_PROXY": "https://harness:8080",
 			},
 			expected: "https://standard:8080",

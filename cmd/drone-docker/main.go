@@ -359,6 +359,26 @@ func main() {
 			Usage:  "source image to tag and push (format: repo:tag)",
 			EnvVar: "PLUGIN_SOURCE_IMAGE",
 		},
+		cli.StringSliceFlag{
+			Name:   "registrys",
+			Usage:  "registrys for login",
+			EnvVar: "REGISTRYS",
+		},
+		cli.StringSliceFlag{
+			Name:   "usernames",
+			Usage:  "usernames for login",
+			EnvVar: "USERNAMES",
+		},
+		cli.StringSliceFlag{
+			Name:   "passwords",
+			Usage:  "passwords for login",
+			EnvVar: "PASSWORDS",
+		},
+		cli.StringSliceFlag{
+			Name:   "repos",
+			Usage:  "docker repositorys",
+			EnvVar: "REPOS",
+		},
 	}
 
 	if err := app.Run(os.Args); err != nil {
@@ -453,17 +473,32 @@ func run(c *cli.Context) error {
 			tag, err := docker.DefaultTagSuffix(
 				c.String("commit.ref"),
 				c.String("tags.suffix"),
-		)
-		if err != nil {
-			slog.Error("cannot build docker image, invalid semantic version", "commit_ref", c.String("commit.ref"), "error", err)
-			return err
+			)
+			if err != nil {
+				slog.Error("cannot build docker image, invalid semantic version", "commit_ref", c.String("commit.ref"), "error", err)
+				return err
+			}
+			plugin.Build.Tags = tag
+		} else {
+			slog.Info("skipping automated docker build", "commit_ref", c.String("commit.ref"))
+			return nil
 		}
-		plugin.Build.Tags = tag
-	} else {
-		slog.Info("skipping automated docker build", "commit_ref", c.String("commit.ref"))
-		return nil
 	}
+
+	// 增加多地址登录
+	registrysLst := c.StringSlice("registrys")
+	usernames := c.StringSlice("usernames")
+	passwords := c.StringSlice("passwords")
+	for idx, registry := range registrysLst {
+		plugin.Logins = append(plugin.Logins, docker.Login{
+			Registry: registry,
+			Username: usernames[idx],
+			Password: passwords[idx],
+		})
 	}
+
+	// 添加多推送地址
+	plugin.Build.Repos = c.StringSlice("repos")
 
 	return plugin.Exec()
 }

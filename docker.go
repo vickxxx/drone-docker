@@ -63,6 +63,7 @@ type (
 		CacheFrom           []string // Docker build cache-from
 		Compress            bool     // Docker build compress
 		Repo                string   // Docker build repository
+		Repos               []string // Docker build repositories mutiple registries
 		LabelSchema         []string // label-schema Label map
 		AutoLabel           bool     // auto-label bool
 		Labels              []string // Label map
@@ -88,6 +89,7 @@ type (
 	// Plugin defines the Docker plugin parameters.
 	Plugin struct {
 		Login             Login        // Docker login configuration
+		Logins            []Login      // Docker login configuration multiple registries
 		Build             Build        // Docker build configuration
 		Daemon            Daemon       // Docker daemon configuration
 		Cosign            CosignConfig // Cosign signing configuration
@@ -238,6 +240,17 @@ func (p Plugin) Exec() error {
 		}
 	}
 
+	for _, login := range p.Logins {
+		cmd := commandLogin(login)
+		raw, err := cmd.CombinedOutput()
+		if err != nil {
+			out := string(raw)
+			out = strings.ReplaceAll(out, "WARNING! Using --password via the CLI is insecure. Use --password-stdin.", "")
+			fmt.Println(out)
+			return fmt.Errorf("error authenticating: exit status 1")
+		}
+	}
+
 	// Enforce mutual exclusivity: push-only and dry-run cannot be used together
 	if p.PushOnly && p.Dryrun {
 		return fmt.Errorf("conflict: push-only and dry-run cannot be used together")
@@ -287,8 +300,17 @@ func (p Plugin) Exec() error {
 	for _, tag := range p.Build.Tags {
 		cmds = append(cmds, commandTag(p.Build, tag)) // docker tag
 
+		extRepoCmds := commandTags(p.Build, tag) // 添加额外的repo
+		if len(extRepoCmds) > 0 {
+			cmds = append(cmds, extRepoCmds...)
+		}
+
 		if !p.Dryrun {
 			cmds = append(cmds, commandPush(p.Build, tag)) // docker push
+			pushs := commandPushs(p.Build, tag)
+			if len(pushs) > 0 {
+				cmds = append(cmds, pushs...)
+			}
 		}
 	}
 
@@ -692,10 +714,31 @@ func commandTag(build Build, tag string) *exec.Cmd {
 	)
 }
 
+func commandTags(build Build, tag string) []*exec.Cmd {
+	source := build.TempTag
+	cmds := make([]*exec.Cmd, 0)
+	for _, repo := range build.Repos {
+		target := fmt.Sprintf("%s:%s", repo, tag)
+		cmds = append(cmds, exec.Command(
+			dockerExe, "tag", source, target,
+		))
+	}
+	return cmds
+}
+
 // helper function to create the docker push command.
 func commandPush(build Build, tag string) *exec.Cmd {
 	target := fmt.Sprintf("%s:%s", build.Repo, tag)
 	return exec.Command(dockerExe, "push", target)
+}
+
+func commandPushs(build Build, tag string) []*exec.Cmd {
+	cmds := make([]*exec.Cmd, 0)
+	for _, repo := range build.Repos {
+		target := fmt.Sprintf("%s:%s", repo, tag)
+		cmds = append(cmds, exec.Command(dockerExe, "push", target))
+	}
+	return cmds
 }
 
 // helper function to create the docker daemon command.
