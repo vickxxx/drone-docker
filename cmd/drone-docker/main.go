@@ -352,22 +352,22 @@ func main() {
 		cli.StringSliceFlag{
 			Name:   "registrys",
 			Usage:  "registrys for login",
-			EnvVar: "REGISTRYS",
+			EnvVar: "PLUGIN_REGISTRYS",
 		},
 		cli.StringSliceFlag{
 			Name:   "usernames",
 			Usage:  "usernames for login",
-			EnvVar: "USERNAMES",
+			EnvVar: "PLUGIN_USERNAMES",
 		},
 		cli.StringSliceFlag{
 			Name:   "passwords",
 			Usage:  "passwords for login",
-			EnvVar: "PASSWORDS",
+			EnvVar: "PLUGIN_PASSWORDS",
 		},
 		cli.StringSliceFlag{
 			Name:   "repos",
 			Usage:  "docker repositorys",
-			EnvVar: "REPOS",
+			EnvVar: "PLUGIN_REPOS",
 		},
 	}
 
