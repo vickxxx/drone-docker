@@ -362,22 +362,27 @@ func main() {
 		cli.StringSliceFlag{
 			Name:   "registrys",
 			Usage:  "registrys for login",
-			EnvVar: "REGISTRYS",
+			EnvVar: "PLUGIN_REGISTRYS",
 		},
 		cli.StringSliceFlag{
 			Name:   "usernames",
 			Usage:  "usernames for login",
-			EnvVar: "USERNAMES",
+			EnvVar: "PLUGIN_USERNAMES",
 		},
-		cli.StringSliceFlag{
+		cli.StringFlag{
 			Name:   "passwords",
 			Usage:  "passwords for login",
-			EnvVar: "PASSWORDS",
+			EnvVar: "PLUGIN_PASSWORDS",
 		},
 		cli.StringSliceFlag{
 			Name:   "repos",
 			Usage:  "docker repositorys",
-			EnvVar: "REPOS",
+			EnvVar: "PLUGIN_REPOS",
+		},
+		cli.StringSliceFlag{
+			Name:   "build-options",
+			Usage:  "build options",
+			EnvVar: "PLUGIN_BUILD_OPTIONS",
 		},
 	}
 
@@ -413,6 +418,7 @@ func run(c *cli.Context) error {
 			Dockerfile:          c.String("dockerfile"),
 			Context:             c.String("context"),
 			Tags:                c.StringSlice("tags"),
+			Optinons:            c.StringSlice("build-options"),
 			Args:                c.StringSlice("args"),
 			ArgsEnv:             c.StringSlice("args-from-env"),
 			ArgsNew:             c.Generic("args-new").(*CustomStringSliceFlag).GetValue(),
@@ -488,7 +494,8 @@ func run(c *cli.Context) error {
 	// 增加多地址登录
 	registrysLst := c.StringSlice("registrys")
 	usernames := c.StringSlice("usernames")
-	passwords := c.StringSlice("passwords")
+	// passwordsRaw := c.String("passwords")
+	passwords := strings.Split(c.String("passwords"), ",")
 	for idx, registry := range registrysLst {
 		plugin.Logins = append(plugin.Logins, docker.Login{
 			Registry: registry,

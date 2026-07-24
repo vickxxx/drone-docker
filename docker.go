@@ -53,6 +53,7 @@ type (
 		Dockerfile          string   // Docker build Dockerfile
 		Context             string   // Docker build context
 		Tags                []string // Docker build tags
+		Optinons            []string // --provenance=true 这类编译参数
 		Args                []string // Docker build args
 		ArgsEnv             []string // Docker build args from env
 		ArgsNew             []string // docker build args which has comma seperated values
@@ -240,13 +241,17 @@ func (p Plugin) Exec() error {
 		}
 	}
 
+	// fmt.Fprintf(os.Stdout, "+plugin for %v\n", p)
 	for _, login := range p.Logins {
+		fmt.Fprintf(os.Stdout, "+login for %s\n", login.Registry)
 		cmd := commandLogin(login)
+
 		raw, err := cmd.CombinedOutput()
 		if err != nil {
 			out := string(raw)
 			out = strings.ReplaceAll(out, "WARNING! Using --password via the CLI is insecure. Use --password-stdin.", "")
 			fmt.Println(out)
+			// fmt.Fprintf(os.Stdout, "+login err %s\n", out)
 			return fmt.Errorf("error authenticating: exit status 1")
 		}
 	}
@@ -315,6 +320,7 @@ func (p Plugin) Exec() error {
 	}
 
 	// execute all commands in batch mode.
+	// fmt.Fprintf(os.Stdout, "+all cmds %v\n", cmds)
 	for _, cmd := range cmds {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
@@ -482,6 +488,7 @@ func commandBuild(build Build) *exec.Cmd {
 	}
 
 	args = append(args, build.Context)
+	args = append(args, build.Optinons...)
 	if build.Squash {
 		args = append(args, "--squash")
 	}
